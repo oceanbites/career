@@ -53,6 +53,10 @@ class CourseController extends Controller
                 $image = $request->file('image');
                 $imageName = 'course_' . time() . '_' . Str::random(10) . '.' . $image->getClientOriginalExtension();
                 $imagePath = $image->storeAs('courses', $imageName, 'public');
+
+                if (!$imagePath) {
+                    throw new \Exception('Gagal menyimpan gambar kursus');
+                }
             }
 
             $instructorPath = null;
@@ -60,6 +64,10 @@ class CourseController extends Controller
                 $instructor = $request->file('profile_instructor');
                 $instructorName = 'profile_' . time() . '_' . Str::random(10) . '.' . $instructor->getClientOriginalExtension();
                 $instructorPath = $instructor->storeAs('profile', $instructorName, 'public');
+
+                if (!$instructorPath) {
+                    throw new \Exception('Gagal menyimpan foto profil instruktur');
+                }
             }
 
             $course = Course::create([
@@ -80,11 +88,16 @@ class CourseController extends Controller
                 'location' => $validated['location'] ?? null,
             ]);
 
+            if (!$course) {
+                throw new \Exception('Gagal membuat data kursus');
+            }
+
+            $sessionCount = 0;
             if (!empty($validated['sessions'])) {
                 foreach ($validated['sessions'] as $sessionData) {
                     if (empty($sessionData['title'])) continue;
 
-                    CourseSession::create([
+                    $session = CourseSession::create([
                         'course_id' => $course->id,
                         'title' => $sessionData['title'],
                         'date' => $sessionData['date'] ?? null,
@@ -93,13 +106,30 @@ class CourseController extends Controller
                         'link' => $sessionData['link'] ?? null,
                         'keterangan' => $sessionData['keterangan'] ?? null,
                     ]);
+
+                    if (!$session) {
+                        throw new \Exception('Gagal membuat sesi kursus');
+                    }
+
+                    $sessionCount++;
                 }
             }
 
             DB::commit();
 
             return redirect()->route('admin.courses')
-                ->with('success', 'Kursus berhasil dibuat!');
+                ->with('success', 'Kursus berhasil dibuat');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            DB::rollBack();
+
+            if (isset($imagePath) && Storage::disk('public')->exists($imagePath)) {
+                Storage::disk('public')->delete($imagePath);
+            }
+            if (isset($instructorPath) && Storage::disk('public')->exists($instructorPath)) {
+                Storage::disk('public')->delete($instructorPath);
+            }
+
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
 
@@ -111,11 +141,10 @@ class CourseController extends Controller
             }
 
             return redirect()->back()
-                ->with('error', 'Terjadi kesalahan: ' . $e->getMessage())
+                ->with('error', 'Gagal menyimpan kursus. ' . $e->getMessage())
                 ->withInput();
         }
     }
-
 
     public function show(Course $course)
     {
@@ -139,6 +168,7 @@ class CourseController extends Controller
 
         return view('admin.course-edit', compact('course'));
     }
+
 
     public function update(Request $request, Course $course)
     {
@@ -170,31 +200,41 @@ class CourseController extends Controller
         DB::beginTransaction();
 
         try {
+            $oldImagePath = $course->image;
             $imagePath = $course->image;
 
             if ($request->hasFile('image')) {
-                if ($course->image && Storage::disk('public')->exists($course->image)) {
-                    Storage::disk('public')->delete($course->image);
-                }
-
                 $image = $request->file('image');
                 $imageName = 'course_' . time() . '_' . Str::random(10) . '.' . $image->getClientOriginalExtension();
                 $imagePath = $image->storeAs('courses', $imageName, 'public');
+
+                if (!$imagePath) {
+                    throw new \Exception('Gagal menyimpan gambar kursus baru');
+                }
+
+                if ($oldImagePath && Storage::disk('public')->exists($oldImagePath)) {
+                    Storage::disk('public')->delete($oldImagePath);
+                }
             }
 
+            $oldInstructorPath = $course->profile_instructor;
             $instructorPath = $course->profile_instructor;
 
             if ($request->hasFile('profile_instructor')) {
-                if ($course->profile_instructor && Storage::disk('public')->exists($course->profile_instructor)) {
-                    Storage::disk('public')->delete($course->profile_instructor);
-                }
-
                 $instructor = $request->file('profile_instructor');
                 $instructorName = 'profile_' . time() . '_' . Str::random(10) . '.' . $instructor->getClientOriginalExtension();
                 $instructorPath = $instructor->storeAs('profile', $instructorName, 'public');
+
+                if (!$instructorPath) {
+                    throw new \Exception('Gagal menyimpan foto profil instruktur baru');
+                }
+
+                if ($oldInstructorPath && Storage::disk('public')->exists($oldInstructorPath)) {
+                    Storage::disk('public')->delete($oldInstructorPath);
+                }
             }
 
-            $course->update([
+            $updateResult = $course->update([
                 'title' => $validated['title'],
                 'description' => $validated['description'],
                 'requirements' => $validated['requirements'] ?? null,
@@ -212,13 +252,18 @@ class CourseController extends Controller
                 'location' => $validated['location'] ?? null,
             ]);
 
+            if (!$updateResult) {
+                throw new \Exception('Gagal mengupdate data kursus');
+            }
+
             $course->sessions()->delete();
 
+            $sessionCount = 0;
             if (isset($validated['sessions'])) {
                 foreach ($validated['sessions'] as $sessionData) {
                     if (empty($sessionData['title'])) continue;
 
-                    CourseSession::create([
+                    $session = CourseSession::create([
                         'course_id' => $course->id,
                         'title' => $sessionData['title'],
                         'date' => $sessionData['date'] ?? null,
@@ -227,18 +272,47 @@ class CourseController extends Controller
                         'location' => $sessionData['location'] ?? null,
                         'keterangan' => $sessionData['keterangan'] ?? null,
                     ]);
+
+                    if (!$session) {
+                        throw new \Exception('Gagal membuat sesi kursus');
+                    }
+
+                    $sessionCount++;
                 }
             }
 
             DB::commit();
 
+            $message = 'Kursus berhasil diperbarui';
+            if ($sessionCount > 0) {
+                $message .= ' dengan ' . $sessionCount . ' sesi';
+            }
+
             return redirect()->route('admin.courses')
-                ->with('success', 'Kursus berhasil diupdate!');
+                ->with('success', $message);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            DB::rollBack();
+
+            if (isset($imagePath) && $imagePath !== $oldImagePath && Storage::disk('public')->exists($imagePath)) {
+                Storage::disk('public')->delete($imagePath);
+            }
+            if (isset($instructorPath) && $instructorPath !== $oldInstructorPath && Storage::disk('public')->exists($instructorPath)) {
+                Storage::disk('public')->delete($instructorPath);
+            }
+
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
 
+            if (isset($imagePath) && $imagePath !== $oldImagePath && Storage::disk('public')->exists($imagePath)) {
+                Storage::disk('public')->delete($imagePath);
+            }
+            if (isset($instructorPath) && $instructorPath !== $oldInstructorPath && Storage::disk('public')->exists($instructorPath)) {
+                Storage::disk('public')->delete($instructorPath);
+            }
+
             return redirect()->back()
-                ->with('error', 'Terjadi kesalahan: ' . $e->getMessage())
+                ->with('error', 'Gagal memperbarui kursus. ' . $e->getMessage())
                 ->withInput();
         }
     }

@@ -70,12 +70,25 @@ class PesertaController extends Controller
                 ];
             })
             ->take(5);
-
+            
         $todayScheduleFromSessions = CourseSession::whereHas('course.registrations', fn($q) => $q->where('user_id', $userId))
             ->whereDate('date', $today)
             ->with('course')
             ->orderBy('time')
-            ->get();
+            ->get()
+            ->map(function ($session) {
+                $dateStr = $session->date->format('Y-m-d');
+                $timeStr = is_string($session->time) ? $session->time : $session->time->format('H:i:s');
+
+                return (object)[
+                    'title' => $session->title,
+                    'time' => $timeStr,
+                    'date' => $dateStr,
+                    'location' => $session->location ?? '-',
+                    'link' => $session->link,
+                    'course' => $session->course,
+                ];
+            });
 
         $todayScheduleFromCourses = Course::whereHas('registrations', fn($q) => $q->where('user_id', $userId))
             ->whereDoesntHave('sessions')
@@ -83,10 +96,15 @@ class PesertaController extends Controller
             ->orderBy('time')
             ->get()
             ->map(function ($course) {
+                $dateStr = $course->date->format('Y-m-d');
+                $timeStr = is_string($course->time) ? $course->time : $course->time->format('H:i:s');
+
                 return (object)[
                     'title' => $course->title,
-                    'time' => $course->time,
+                    'time' => $timeStr,
+                    'date' => $dateStr,
                     'location' => $course->location ?? '-',
+                    'link' => $course->link,
                     'course' => $course,
                 ];
             });

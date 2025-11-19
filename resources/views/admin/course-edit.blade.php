@@ -84,7 +84,7 @@
                             placeholder="Nama instruktur">
                     </div>
 
-                     <div class="md:col-span-2">
+                    <div class="md:col-span-2">
                         <label class="block text-sm font-medium text-gray-700 mb-2">Foto Instruktur</label>
 
                         @if ($course->profile_instructor)
@@ -165,6 +165,12 @@
                             placeholder="Lokasi kursus">
                     </div>
                 </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mt-3">Link Pertemuan</label>
+                    <input type="text" name="link" value="{{ old('link', $course->link) }}"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        placeholder="Link Gmeet / Zoom (dapat diisi nanti)">
+                </div>
             </div>
 
             <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6">
@@ -218,11 +224,18 @@
                                 </div>
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">Keterangan</label>
-                                <textarea name="sessions[{{ $index }}][keterangan]" rows="2"
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                    placeholder="Keterangan tambahan (opsional)">{{ is_array($session) ? $session['keterangan'] ?? '' : $session->keterangan ?? '' }}</textarea>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Link Pertemuan</label>
+                                <input type="text" name="sessions[{{ $index }}][link]"
+                                    value="{{ is_array($session) ? $session['link'] : $session->link }}"
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                    placeholder="Link Gmeet / Zoom (dapat diisi nanti)">
                             </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Keterangan</label>
+                            <textarea name="sessions[{{ $index }}][keterangan]" rows="2"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                placeholder="Keterangan tambahan (opsional)">{{ is_array($session) ? $session['keterangan'] ?? '' : $session->keterangan ?? '' }}</textarea>
                         </div>
                     @endforeach
                 </div>
@@ -252,38 +265,50 @@
         <button type="button" class="absolute top-2 right-2 text-red-500 hover:text-red-700 remove-session">
             <i class="fas fa-times"></i>
         </button>
-        <div class="grid md:grid-cols-2 gap-4 mb-4">
-            <div class="md:col-span-2">
-                <label class="block text-sm font-medium text-gray-700 mb-2">Judul Sesi</label>
-                <input type="text" name="sessions[${sessionCount}][title]" required
-                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                       placeholder="Judul sesi pembelajaran">
-            </div>
-        </div>
-        <div class="grid md:grid-cols-3 gap-4 mb-4">
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">Tanggal</label>
-                <input type="date" name="sessions[${sessionCount}][date]" required
-                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">Waktu</label>
-                <input type="time" name="sessions[${sessionCount}][time]" required
-                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">Lokasi</label>
-                <input type="text" name="sessions[${sessionCount}][location]" required
-                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                       placeholder="Lokasi sesi">
-            </div>
-        </div>
-        <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">Keterangan</label>
-            <textarea name="sessions[${sessionCount}][keterangan]" rows="2"
-                      class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                      placeholder="Keterangan tambahan (opsional)"></textarea>
-        </div>
+      <div class="grid md:grid-cols-2 gap-4 mb-4">
+    <div class="md:col-span-2">
+        <label class="block text-sm font-medium text-gray-700 mb-2">Judul Sesi</label>
+        <input type="text" name="sessions[${sessionCount}][title]" required
+               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+               placeholder="Judul sesi pembelajaran">
+    </div>
+</div>
+
+<div class="grid md:grid-cols-3 gap-4 mb-4">
+    <div>
+        <label class="block text-sm font-medium text-gray-700 mb-2">Tanggal</label>
+        <input type="date" name="sessions[${sessionCount}][date]" required
+               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+    </div>
+
+    <div>
+        <label class="block text-sm font-medium text-gray-700 mb-2">Waktu</label>
+        <input type="time" name="sessions[${sessionCount}][time]" required
+               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+    </div>
+
+    <div>
+        <label class="block text-sm font-medium text-gray-700 mb-2">Lokasi</label>
+        <input type="text" name="sessions[${sessionCount}][location]" required
+               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+               placeholder="Lokasi sesi">
+    </div>
+</div>
+
+<div class="mb-4">
+    <label class="block text-sm font-medium text-gray-700 mb-2">Link Pertemuan</label>
+    <input type="text" name="sessions[${sessionCount}][link]"
+           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+           placeholder="Link Gmeet / Zoom (dapat diisi nanti)">
+</div>
+
+<div class="mb-4">
+    <label class="block text-sm font-medium text-gray-700 mb-2">Keterangan</label>
+    <textarea name="sessions[${sessionCount}][keterangan]" rows="2"
+              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="Keterangan tambahan (opsional)"></textarea>
+</div>
+
     `;
 
             container.appendChild(sessionDiv);

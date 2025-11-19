@@ -106,26 +106,45 @@
                     @forelse ($todaySchedule as $schedule)
                         @php
                             $now = now();
-                            $scheduleDate = \Carbon\Carbon::parse($schedule->date)->format('Y-m-d');
-                            $scheduleTime = \Carbon\Carbon::parse($schedule->time)->format('H:i:s');
-                            $scheduleDateTime = \Carbon\Carbon::parse($scheduleDate . ' ' . $scheduleTime);
-                            $start = $scheduleDateTime->copy();
-                            $end = $scheduleDateTime->copy()->addHours(2);
-                            $isActive = $now->between($start, $end);
-                            $hasLink = !empty($schedule->link);
+
+                            try {
+                                $dateStr = $schedule->date;
+                                $timeStr = $schedule->time;
+
+                                $cleanTime = preg_replace('/[^0-9:]/', '', $timeStr);
+                                if (strlen($cleanTime) > 8) {
+                                    $cleanTime = substr($cleanTime, -8);
+                                }
+
+                                $scheduleDateTime = \Carbon\Carbon::parse($dateStr . ' ' . $cleanTime);
+                                $start = $scheduleDateTime->copy();
+                                $end = $scheduleDateTime->copy()->addHours(2);
+                                $isActive = $now->between($start, $end);
+                                $hasLink = !empty($schedule->link);
+                            } catch (Exception $e) {
+                                $isActive = false;
+                                $hasLink = false;
+                            }
                         @endphp
                         <div
                             class="bg-white/10 backdrop-blur-sm rounded-lg p-3 {{ $isActive && $hasLink ? 'ring-2 ring-white/50' : '' }}">
                             <div class="flex items-center justify-between gap-3">
                                 <div class="flex-1 min-w-0">
                                     <p class="font-medium text-sm truncate">
-                                        {{ $schedule->title ?? $schedule->course->title }}</p>
+                                        {{ $schedule->title }}
+                                    </p>
                                     <p class="text-xs text-white/70 truncate">{{ $schedule->location }}</p>
                                 </div>
 
                                 <div class="flex items-center gap-2 flex-shrink-0">
                                     <span class="text-xs bg-white/20 px-2 py-1 rounded-full whitespace-nowrap">
-                                        {{ \Carbon\Carbon::parse($schedule->time)->format('H:i') }}
+                                        @php
+                                            try {
+                                                echo \Carbon\Carbon::parse($schedule->time)->format('H:i');
+                                            } catch (Exception $e) {
+                                                echo '--:--';
+                                            }
+                                        @endphp
                                     </span>
 
                                     @if ($isActive && $hasLink)

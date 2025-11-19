@@ -768,6 +768,25 @@
             });
         </script>
     @endif
+
+    <script>
+        @if ($errors->any())
+            Swal.fire({
+                icon: 'error',
+                title: 'Validasi Error!',
+                html: `
+            <div class="text-start">
+                <ul style="list-style-position: inside; padding-left: 0;">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        `,
+                showConfirmButton: true,
+            });
+        @endif
+    </script>
     @if (session('warning'))
         <script>
             Swal.fire({
